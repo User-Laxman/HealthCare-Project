@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PraanAI — Bed Board</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.socket.io/4.6.0/socket.io.min.js"></script>
+  <style>
+    :root {
+      --red:       #C8102E;
+      --red-dark:  #9B0B22;
+      --red-light: #F9E8EB;
+      --navy:      #0A1628;
+      --navy2:     #112240;
+      --white:     #FFFFFF;
+      --gray-50:   #F8FAFC;
+      --gray-100:  #F1F5F9;
+      --gray-200:  #E2E8F0;
+      --gray-400:  #94A3B8;
+      --gray-600:  #475569;
+      --gray-700:  #334155;
+      --gray-800:  #1E293B;
+      --success:   #16A34A;
+      --occupied:  #DC2626;
+      --maint:     #D97706;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--gray-50); color: var(--gray-800); min-height: 100vh; }
+
+    .topbar { background: var(--navy); color: var(--gray-400); font-size: 12px; padding: 6px 32px; display: flex; justify-content: space-between; align-items: center; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #22C55E; display: inline-block; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    header {
+      background: var(--navy); padding: 0 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 68px; border-bottom: 3px solid var(--red);
+      position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .logo { display: flex; align-items: center; gap: 14px; }
+    .logo-icon { width: 42px; height: 42px; background: var(--red); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .logo-text h1 { font-size: 18px; font-weight: 700; color: var(--white); }
+    .logo-text p { font-size: 11px; color: var(--gray-400); letter-spacing: 0.5px; text-transform: uppercase; }
+    nav { display: flex; gap: 4px; }
+    nav a { color: var(--gray-400); font-size: 13px; font-weight: 500; padding: 8px 16px; border-radius: 8px; text-decoration: none; transition: all 0.2s; }
+    nav a:hover { background: rgba(255,255,255,0.08); color: var(--white); }
+    nav a.active { background: var(--red); color: var(--white); }
+    .time-badge { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: var(--white); padding: 6px 14px; border-radius: 8px; font-family: 'DM Mono', monospace; font-size: 13px; }
+    .user-badge { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 6px 14px; }
+    .user-badge .role-pill { background: #1565C0; color: white; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .user-badge .uname { font-size: 13px; font-weight: 600; color: var(--white); }
+    .btn-logout { background: rgba(200,16,46,0.15); border: 1px solid rgba(200,16,46,0.3); color: #FCA5A5; padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; transition: all 0.2s; }
+    .btn-logout:hover { background: rgba(200,16,46,0.3); color: white; }
+
+    .page { display: flex; min-height: calc(100vh - 100px); }
+
+    .sidebar { width: 240px; background: var(--white); border-right: 1px solid var(--gray-200); padding: 20px 0; flex-shrink: 0; }
+    .sidebar-label { font-size: 10px; font-weight: 700; color: var(--gray-400); letter-spacing: 1.2px; text-transform: uppercase; padding: 0 24px; margin-bottom: 8px; }
+    .sidebar-item { display: flex; align-items: center; gap: 10px; padding: 10px 16px; margin: 0 8px; border-radius: 8px; cursor: pointer; font-size: 13.5px; font-weight: 500; color: var(--gray-600); text-decoration: none; transition: all 0.15s; }
+    .sidebar-item:hover { background: var(--gray-100); }
+    .sidebar-item.active { background: var(--red-light); color: var(--red); }
+    .sidebar-divider { height: 1px; background: var(--gray-200); margin: 12px 16px; }
+
+    .main { flex: 1; padding: 28px 32px; overflow-y: auto; }
+
+    .page-header { margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; }
+    .page-title h2 { font-size: 24px; font-weight: 700; }
+    .page-title p { font-size: 13px; color: var(--gray-400); margin-top: 3px; }
+
+    /* Ward Tabs */
+    .ward-tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid var(--gray-200); padding-bottom: 12px; overflow-x: auto; }
+    .ward-tab { padding: 10px 20px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--gray-600); cursor: pointer; border: none; background: transparent; transition: all 0.2s; }
+    .ward-tab.active { background: var(--navy); color: white; }
+    .ward-tab:hover:not(.active) { background: var(--gray-200); }
+    
+    .stats-bar { display: flex; gap: 16px; margin-bottom: 24px; }
+    .stat-badge { padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .stat-avail { background: #DCFCE7; color: #16A34A; border: 1px solid #BBF7D0; }
+    .stat-occ { background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; }
+    .stat-maint { background: #FEF3C7; color: #D97706; border: 1px solid #FDE68A; }
+
+    /* Bed Grid */
+    .ward-content { display: none; }
+    .ward-content.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+    
+    .bed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    
+    .bed-card {
+      background: var(--white); border: 1px solid var(--gray-200); border-radius: 12px;
+      padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      transition: transform 0.2s; cursor: pointer; position: relative;
+    }
+    .bed-card:hover { transform: translateY(-3px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    
+    .bed-card.available { border-top: 4px solid var(--success); }
+    .bed-card.occupied { border-top: 4px solid var(--occupied); background: #FEF2F2; border-color: #FECACA; }
+    .bed-card.maintenance { border-top: 4px solid var(--maint); background: #FFFBEB; border-color: #FDE68A; }
+    
+    .bed-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .bed-num { font-size: 16px; font-weight: 800; font-family: 'DM Mono', monospace; color: var(--gray-800); }
+    .bed-status { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 2px 8px; border-radius: 10px; }
+    .available .bed-status { background: #DCFCE7; color: #16A34A; }
+    .occupied .bed-status { background: #FEE2E2; color: #DC2626; }
+    .maintenance .bed-status { background: #FEF3C7; color: #D97706; }
+    
+    .bed-body { min-height: 60px; display: flex; flex-direction: column; justify-content: center; }
+    .available .bed-body { align-items: center; color: var(--gray-400); font-size: 13px; font-weight: 500; }
+    
+    .patient-name { font-size: 15px; font-weight: 700; color: var(--gray-800); margin-bottom: 4px; }
+    .patient-meta { font-size: 12px; color: var(--gray-600); margin-bottom: 8px; }
+    
+    .esi-pill { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+    .esi-2 { background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; }
+    .esi-3 { background: #FEF3C7; color: #D97706; border: 1px solid #FDE68A; }
+    .esi-4 { background: #DCFCE7; color: #16A34A; border: 1px solid #BBF7D0; }
+    .esi-5 { background: var(--gray-200); color: var(--gray-600); border: 1px solid var(--gray-300); }
+
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; }
+    .modal { background: var(--white); border-radius: 16px; width: 420px; max-width: 95vw; overflow: hidden; animation: slideUp 0.25s ease; }
+    @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+    .modal-header { background: var(--navy); padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h3 { font-size: 16px; font-weight: 700; color: white; }
+    .btn-close { background: rgba(255,255,255,0.1); border: none; color: white; width: 30px; height: 30px; border-radius: 8px; cursor: pointer; }
+    .modal-body { padding: 24px; }
+    .info-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--gray-100); }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { font-size: 12px; font-weight: 600; color: var(--gray-400); }
+    .info-val { font-size: 14px; font-weight: 600; color: var(--gray-800); text-align: right; }
+    
+    .btn-action { width: 100%; padding: 12px; border: none; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 16px; transition: all 0.2s; }
+    .btn-discharge { background: var(--success); color: white; }
+    .btn-discharge:hover { background: #15803D; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <span><span class="dot"></span>&nbsp; PraanAI Engine Active — Real-time Triage Monitoring</span>
+  <span>🏥 Government General Hospital, Hyderabad &nbsp;|&nbsp; Emergency Department</span>
+</div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🏥</div>
+    <div class="logo-text"><h1>PraanAI</h1><p>Emergency Triage Management System</p></div>
+  </div>
+  <nav>
+    <a href="/dashboard">📊 Live Dashboard</a>
+    <a href="/beds" class="active">🛏️ Bed Board</a>
+    <a href="/search">🔍 Search</a>
+    <a href="/reports">📄 Reports</a>
+    {% if current_user.role == 'admin' %}<a href="/admin">⚙️ Admin</a>{% endif %}
+  </nav>
+  <div class="header-right" style="display:flex;gap:12px;align-items:center">
+    <div class="time-badge" id="clock">--:--:--</div>
+    <div class="user-badge">
+      <span class="role-pill">{{ current_user.role | capitalize }}</span>
+      <span class="uname">{{ current_user.name }}</span>
+    </div>
+    <a href="/logout" class="btn-logout">🚪 Logout</a>
+  </div>
+</header>
+
+<div class="page">
+  <aside class="sidebar">
+    <div style="padding: 0 0 16px;">
+      <div class="sidebar-label">Navigation</div>
+      <a class="sidebar-item" href="/">📋 Patient Intake</a>
+      <a class="sidebar-item" href="/dashboard">📊 Live Queue</a>
+      <a class="sidebar-item active" href="/beds">🛏️ Bed Board</a>
+      <a class="sidebar-item" href="/search">🔍 Search Patient</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="page-header">
+      <div class="page-title">
+        <h2>🛏️ Hospital Bed Board</h2>
+        <p>Live status of all wards and beds</p>
+      </div>
+    </div>
+
+    <div class="stats-bar" id="overall_stats">
+      <div class="stat-badge stat-avail">🟢 Available: <span id="tot_avail">0</span></div>
+      <div class="stat-badge stat-occ">🔴 Occupied: <span id="tot_occ">0</span></div>
+    </div>
+
+    <div class="ward-tabs" id="ward_tabs">
+      <!-- Tabs injected by JS -->
+    </div>
+
+    <div id="ward_contents">
+      <!-- Ward Grids injected by JS -->
+      <div style="padding: 60px; text-align: center; color: var(--gray-400);">Loading bed data...</div>
+    </div>
+  </main>
+</div>
+
+<!-- Bed Detail Modal -->
+<div class="modal-overlay" id="bed_modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="m_title">Bed Details</h3>
+      <button class="btn-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="m_patient_details" style="display:none;">
+        <div class="info-row"><span class="info-label">Patient Name</span><span class="info-val" id="m_name"></span></div>
+        <div class="info-row"><span class="info-label">Age</span><span class="info-val" id="m_age"></span></div>
+        <div class="info-row"><span class="info-label">ESI Level</span><span class="info-val" id="m_esi"></span></div>
+        <button class="btn-action btn-discharge" onclick="releaseBed()">📥 Discharge Patient / Release Bed</button>
+      </div>
+      <div id="m_empty_details" style="display:none;text-align:center;padding:20px;color:var(--gray-400);">
+        <div style="font-size:32px;margin-bottom:10px;">🛏️</div>
+        <p>This bed is currently available.</p>
+        <p style="font-size:12px;margin-top:6px;">Assign patients to beds from the <b>Live Dashboard</b>.</p>
+      </div>
+      <input type="hidden" id="m_bed_id" />
+    </div>
+  </div>
+</div>
+
+<script>
+  setInterval(() => { document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-IN', {hour12: false}); }, 1000);
+
+  let allData = [];
+  let currentWard = null;
+
+  async function loadBeds() {
+    try {
+      const res = await fetch('/api/beds');
+      const data = await res.json();
+      if (data.success) {
+        allData = data.wards;
+        if (!currentWard && allData.length > 0) currentWard = allData[0].id;
+        renderTabs();
+        renderWards();
+        updateOverallStats();
+      }
+    } catch(e) { console.error('Failed to load beds'); }
+  }
+
+  function updateOverallStats() {
+    let avail = 0, occ = 0;
+    allData.forEach(w => {
+      w.beds.forEach(b => {
+        if (b.status === 'available') avail++;
+        if (b.status === 'occupied') occ++;
+      });
+    });
+    document.getElementById('tot_avail').textContent = avail;
+    document.getElementById('tot_occ').textContent = occ;
+  }
+
+  function renderTabs() {
+    const tabsContainer = document.getElementById('ward_tabs');
+    tabsContainer.innerHTML = '';
+    allData.forEach(w => {
+      const btn = document.createElement('button');
+      btn.className = `ward-tab ${currentWard === w.id ? 'active' : ''}`;
+      // Count available in this ward
+      const avail = w.beds.filter(b => b.status === 'available').length;
+      btn.innerHTML = `${w.name} <span style="font-size:11px;opacity:0.8;margin-left:4px;">(${avail}/${w.total_beds})</span>`;
+      btn.onclick = () => { currentWard = w.id; renderTabs(); renderWards(); };
+      tabsContainer.appendChild(btn);
+    });
+  }
+
+  function renderWards() {
+    const container = document.getElementById('ward_contents');
+    container.innerHTML = '';
+    
+    allData.forEach(w => {
+      const div = document.createElement('div');
+      div.className = `ward-content ${currentWard === w.id ? 'active' : ''}`;
+      div.id = `ward_${w.id}`;
+      
+      let gridHtml = '<div class="bed-grid">';
+      w.beds.forEach(b => {
+        gridHtml += `
+          <div class="bed-card ${b.status}" onclick='openModal(${JSON.stringify(b)})'>
+            <div class="bed-header">
+              <span class="bed-num">${b.bed_number}</span>
+              <span class="bed-status">${b.status}</span>
+            </div>
+            <div class="bed-body">
+              ${b.status === 'occupied' ? `
+                <div class="patient-name">${b.patient_name || 'Unknown'}</div>
+                <div class="patient-meta">${b.patient_age} yrs</div>
+                <span class="esi-pill esi-${b.esi_level}">ESI ${b.esi_level} - ${b.esi_label}</span>
+              ` : `
+                <span>Available</span>
+              `}
+            </div>
+          </div>
+        `;
+      });
+      gridHtml += '</div>';
+      div.innerHTML = gridHtml;
+      container.appendChild(div);
+    });
+  }
+
+  function openModal(bed) {
+    document.getElementById('m_bed_id').value = bed.id;
+    document.getElementById('m_title').textContent = `Bed ${bed.bed_number} Details`;
+    
+    if (bed.status === 'occupied') {
+      document.getElementById('m_empty_details').style.display = 'none';
+      document.getElementById('m_patient_details').style.display = 'block';
+      document.getElementById('m_name').textContent = bed.patient_name;
+      document.getElementById('m_age').textContent = bed.patient_age + ' yrs';
+      document.getElementById('m_esi').textContent = `ESI ${bed.esi_level} — ${bed.esi_label}`;
+    } else {
+      document.getElementById('m_patient_details').style.display = 'none';
+      document.getElementById('m_empty_details').style.display = 'block';
+    }
+    document.getElementById('bed_modal').style.display = 'flex';
+  }
+
+  function closeModal() {
+    document.getElementById('bed_modal').style.display = 'none';
+  }
+
+  async function releaseBed() {
+    const bedId = document.getElementById('m_bed_id').value;
+    try {
+      const res = await fetch('/api/release_bed', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({bed_id: bedId})
+      });
+      const data = await res.json();
+      if (data.success) {
+        closeModal();
+        loadBeds(); // Will reload via socket too, but fast local update
+      } else { alert('Error: ' + data.error); }
+    } catch(e) { console.error(e); }
+  }
+
+  // Socket
+  const socket = io();
+  socket.on('bed_updated', data => loadBeds());
+
+  loadBeds();
+</script>
+</body>
+</html>

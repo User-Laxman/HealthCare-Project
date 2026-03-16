@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PraanAI — Sign In | Emergency Triage System</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --red:       #C8102E;
+      --red-dark:  #9B0B22;
+      --red-light: #F9E8EB;
+      --navy:      #0A1628;
+      --navy2:     #112240;
+      --navy3:     #1a3a5c;
+      --white:     #FFFFFF;
+      --gray-50:   #F8FAFC;
+      --gray-100:  #F1F5F9;
+      --gray-200:  #E2E8F0;
+      --gray-400:  #94A3B8;
+      --gray-600:  #475569;
+      --gray-800:  #1E293B;
+      --teal:      #0D9488;
+      --doctor:    #1565C0;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--navy);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Animated background grid */
+    body::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+    body::after {
+      content: '';
+      position: absolute;
+      top: -200px; left: 50%;
+      transform: translateX(-50%);
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(200,16,46,0.12) 0%, transparent 65%);
+      pointer-events: none;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      background: rgba(10,22,40,0.8);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      padding: 10px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--gray-400);
+      z-index: 100;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #22C55E; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    /* Card */
+    .login-wrap {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 440px;
+      padding: 24px;
+    }
+
+    /* Logo */
+    .logo-area {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .logo-icon {
+      width: 64px; height: 64px;
+      background: var(--red);
+      border-radius: 18px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px;
+      margin: 0 auto 16px;
+      box-shadow: 0 8px 32px rgba(200,16,46,0.4);
+    }
+    .logo-area h1 {
+      font-size: 26px; font-weight: 800;
+      color: var(--white);
+      letter-spacing: -0.5px;
+    }
+    .logo-area p {
+      font-size: 12px;
+      color: var(--gray-400);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+    .hospital-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--gray-400);
+      font-size: 11px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-top: 12px;
+    }
+
+    /* Card */
+    .card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 20px;
+      padding: 32px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+
+    /* Role Toggle */
+    .role-toggle {
+      display: flex;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 28px;
+      gap: 4px;
+    }
+    .role-btn {
+      flex: 1;
+      text-align: center;
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--gray-400);
+      transition: all 0.25s;
+      font-family: 'DM Sans', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .role-btn.active-nurse {
+      background: rgba(200,16,46,0.85);
+      color: white;
+      box-shadow: 0 4px 16px rgba(200,16,46,0.4);
+    }
+    .role-btn.active-doctor {
+      background: rgba(21,101,192,0.85);
+      color: white;
+      box-shadow: 0 4px 16px rgba(21,101,192,0.4);
+    }
+    .role-btn:hover:not(.active-nurse):not(.active-doctor) {
+      background: rgba(255,255,255,0.08);
+      color: var(--white);
+    }
+
+    /* Form */
+    .form-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gray-400);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+    }
+
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gray-400);
+      margin-bottom: 7px;
+      letter-spacing: 0.2px;
+    }
+    .input-wrap { position: relative; }
+    .input-icon {
+      position: absolute;
+      left: 14px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 15px;
+      pointer-events: none;
+    }
+    .field input {
+      width: 100%;
+      height: 46px;
+      background: rgba(255,255,255,0.07);
+      border: 1.5px solid rgba(255,255,255,0.10);
+      border-radius: 10px;
+      padding: 0 16px 0 42px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: var(--white);
+      outline: none;
+      transition: all 0.2s;
+    }
+    .field input::placeholder { color: rgba(255,255,255,0.25); }
+    .field input:focus {
+      border-color: rgba(200,16,46,0.6);
+      background: rgba(255,255,255,0.09);
+      box-shadow: 0 0 0 3px rgba(200,16,46,0.12);
+    }
+    .field input.doctor-focus:focus {
+      border-color: rgba(21,101,192,0.6);
+      box-shadow: 0 0 0 3px rgba(21,101,192,0.12);
+    }
+
+    /* Error */
+    .error-box {
+      background: rgba(200,16,46,0.15);
+      border: 1px solid rgba(200,16,46,0.35);
+      border-radius: 10px;
+      padding: 11px 16px;
+      color: #FCA5A5;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    /* Submit */
+    .btn-signin {
+      width: 100%;
+      height: 48px;
+      background: var(--red);
+      color: white;
+      border: none;
+      border-radius: 11px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+      letter-spacing: 0.2px;
+      margin-top: 6px;
+    }
+    .btn-signin:hover { background: var(--red-dark); transform: translateY(-1px); box-shadow: 0 8px 24px rgba(200,16,46,0.4); }
+    .btn-signin:active { transform: translateY(0); }
+    .btn-signin.doctor-mode { background: var(--doctor); }
+    .btn-signin.doctor-mode:hover { background: #0D47A1; box-shadow: 0 8px 24px rgba(21,101,192,0.4); }
+
+    .signin-footer {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 12px;
+      color: var(--gray-400);
+    }
+    .signin-footer strong { color: var(--gray-400); }
+
+    /* Credentials hint */
+    .cred-hint {
+      margin-top: 24px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 11.5px;
+      color: var(--gray-400);
+    }
+    .cred-hint strong { color: rgba(255,255,255,0.5); font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; display: block; margin-bottom: 8px; }
+    .cred-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .cred-row:last-child { margin-bottom: 0; }
+    .cred-label { color: var(--gray-400); }
+    .cred-val { font-family: 'DM Mono', monospace; color: rgba(255,255,255,0.55); }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="dot"></span>
+    PraanAI Triage Engine Active
+  </div>
+  <span>🏥 Government General Hospital, Hyderabad &nbsp;|&nbsp; Emergency Department</span>
+</div>
+
+<div class="login-wrap">
+  <!-- Logo -->
+  <div class="logo-area">
+    <div class="logo-icon">🏥</div>
+    <h1>PraanAI</h1>
+    <p>Emergency Triage Management System</p>
+    <div class="hospital-tag">🔐 Secure Staff Portal</div>
+  </div>
+
+  <!-- Card -->
+  <div class="card">
+    <!-- Role Toggle -->
+    <div class="role-toggle" id="roleToggle">
+      <button class="role-btn active-nurse" id="btn_nurse" type="button" onclick="setRole('nurse')">
+        👩‍⚕️ Nurse
+      </button>
+      <button class="role-btn" id="btn_doctor" type="button" onclick="setRole('doctor')">
+        🩺 Doctor / Admin
+      </button>
+    </div>
+
+    {% if error %}
+    <div class="error-box">⚠️ {{ error }}</div>
+    {% endif %}
+
+    <div class="form-title" id="formTitle">Nurse Sign In</div>
+
+    <form method="POST" action="/login" id="loginForm">
+      <input type="hidden" name="role_hint" id="role_hint" value="nurse"/>
+
+      <div class="field">
+        <label>Username</label>
+        <div class="input-wrap">
+          <span class="input-icon">👤</span>
+          <input type="text" name="username" id="username_field"
+                 placeholder="Enter your username" required autocomplete="username"/>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Password</label>
+        <div class="input-wrap">
+          <span class="input-icon">🔑</span>
+          <input type="password" name="password" id="password_field"
+                 placeholder="Enter your password" required autocomplete="current-password"/>
+        </div>
+      </div>
+
+      <div id="adminHintContent" style="display:none; font-size: 11.5px; color: rgba(255,255,255,0.7); text-align: center; margin-bottom: 16px; padding: 8px; background: rgba(21,101,192,0.15); border-radius: 8px; border: 1px dashed rgba(21,101,192,0.4);">
+        Default Admin Login: <span style="color: var(--white); font-weight: bold; font-family: 'DM Mono', monospace;">admin</span> / <span style="color: var(--white); font-weight: bold; font-family: 'DM Mono', monospace;">admin123</span>
+      </div>
+
+      <button type="submit" class="btn-signin" id="signInBtn">
+        <span id="btnIcon">👩‍⚕️</span>
+        <span id="btnText">Sign In as Nurse</span>
+      </button>
+    </form>
+
+    <div class="signin-footer">
+      <strong>Forgot credentials?</strong> Contact your system administrator
+    </div>
+  </div>
+
+  <!-- Dev hint -->
+  <div class="cred-hint">
+    <strong>Default Credentials (first run)</strong>
+    <div class="cred-row">
+      <span class="cred-label">Admin</span>
+      <span class="cred-val">admin / admin123</span>
+    </div>
+    <div class="cred-row">
+      <span class="cred-label">Doctor</span>
+      <span class="cred-val">doctor / doctor123</span>
+    </div>
+    <div class="cred-row">
+      <span class="cred-label">Nurses</span>
+      <span class="cred-val">Created via Admin Panel</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentRole = 'nurse';
+
+  function setRole(role) {
+    currentRole = role;
+    const btnNurse  = document.getElementById('btn_nurse');
+    const btnDoctor = document.getElementById('btn_doctor');
+    const hint      = document.getElementById('role_hint');
+    const title     = document.getElementById('formTitle');
+    const signBtn   = document.getElementById('signInBtn');
+    const btnIcon   = document.getElementById('btnIcon');
+    const btnText   = document.getElementById('btnText');
+    const uField    = document.getElementById('username_field');
+    const pField    = document.getElementById('password_field');
+
+    if (role === 'nurse') {
+      btnNurse.className  = 'role-btn active-nurse';
+      btnDoctor.className = 'role-btn';
+      hint.value  = 'nurse';
+      title.textContent   = 'Nurse Sign In';
+      btnIcon.textContent = '👩‍⚕️';
+      btnText.textContent = 'Sign In as Nurse';
+      signBtn.className   = 'btn-signin';
+      uField.placeholder  = 'Enter your nurse username';
+      pField.className    = '';
+      uField.className    = '';
+      document.getElementById('adminHintContent').style.display = 'none';
+    } else {
+      btnNurse.className  = 'role-btn';
+      btnDoctor.className = 'role-btn active-doctor';
+      hint.value  = 'doctor';
+      title.textContent   = 'Doctor / Admin Sign In';
+      btnIcon.textContent = '🩺';
+      btnText.textContent = 'Sign In as Doctor / Admin';
+      signBtn.className   = 'btn-signin doctor-mode';
+      uField.placeholder  = 'Enter your doctor/admin username';
+      pField.className    = 'doctor-focus';
+      uField.className    = 'doctor-focus';
+      document.getElementById('adminHintContent').style.display = 'block';
+    }
+  }
+</script>
+</body>
+</html>

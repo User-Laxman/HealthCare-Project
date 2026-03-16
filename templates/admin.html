@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PraanAI — Admin Panel | Nurse Management</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --red:       #C8102E;
+      --red-dark:  #9B0B22;
+      --red-light: #F9E8EB;
+      --navy:      #0A1628;
+      --navy2:     #112240;
+      --white:     #FFFFFF;
+      --gray-50:   #F8FAFC;
+      --gray-100:  #F1F5F9;
+      --gray-200:  #E2E8F0;
+      --gray-400:  #94A3B8;
+      --gray-600:  #475569;
+      --gray-700:  #334155;
+      --gray-800:  #1E293B;
+      --success:   #16A34A;
+      --admin:     #7C3AED;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--gray-50); color: var(--gray-800); min-height: 100vh; }
+
+    .topbar { background: var(--navy); color: var(--gray-400); font-size: 12px; padding: 6px 32px; display: flex; justify-content: space-between; align-items: center; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #22C55E; display: inline-block; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    header {
+      background: var(--navy); padding: 0 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 68px; border-bottom: 3px solid var(--admin);
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .logo { display: flex; align-items: center; gap: 14px; }
+    .logo-icon { width: 42px; height: 42px; background: var(--admin); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .logo-text h1 { font-size: 18px; font-weight: 700; color: var(--white); }
+    .logo-text p { font-size: 11px; color: var(--gray-400); letter-spacing: 0.5px; text-transform: uppercase; }
+    nav { display: flex; gap: 4px; }
+    nav a { color: var(--gray-400); font-size: 13px; font-weight: 500; padding: 8px 16px; border-radius: 8px; text-decoration: none; transition: all 0.2s; }
+    nav a:hover { background: rgba(255,255,255,0.08); color: var(--white); }
+    nav a.active { background: var(--admin); color: var(--white); }
+
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .user-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px; padding: 7px 14px;
+    }
+    .user-badge .role-pill {
+      background: var(--admin); color: white;
+      font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px;
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .user-badge .uname { font-size: 13px; font-weight: 600; color: var(--white); }
+    .btn-logout { background: rgba(200,16,46,0.15); border: 1px solid rgba(200,16,46,0.3); color: #FCA5A5; padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+    .btn-logout:hover { background: rgba(200,16,46,0.3); color: white; }
+
+    .page { display: flex; min-height: calc(100vh - 100px); }
+
+    /* Sidebar */
+    .sidebar { width: 240px; background: var(--white); border-right: 1px solid var(--gray-200); padding: 20px 0; flex-shrink: 0; }
+    .sidebar-label { font-size: 10px; font-weight: 700; color: var(--gray-400); letter-spacing: 1.2px; text-transform: uppercase; padding: 0 24px; margin-bottom: 8px; }
+    .sidebar-item { display: flex; align-items: center; gap: 10px; padding: 10px 16px; margin: 0 8px; border-radius: 8px; cursor: pointer; font-size: 13.5px; font-weight: 500; color: var(--gray-600); text-decoration: none; transition: all 0.15s; }
+    .sidebar-item:hover { background: var(--gray-100); }
+    .sidebar-item.active { background: #EDE9FE; color: var(--admin); }
+    .sidebar-divider { height: 1px; background: var(--gray-200); margin: 12px 16px; }
+
+    /* Main */
+    .main { flex: 1; padding: 32px; }
+    .page-header { margin-bottom: 28px; }
+    .page-title h2 { font-size: 22px; font-weight: 700; }
+    .page-title p { font-size: 13px; color: var(--gray-400); margin-top: 3px; }
+
+    /* Grid */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+
+    /* Card */
+    .card {
+      background: var(--white); border-radius: 14px;
+      border: 1px solid var(--gray-200);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      overflow: hidden;
+    }
+    .card-header {
+      background: linear-gradient(135deg, var(--navy), var(--navy2));
+      padding: 18px 24px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .card-header-icon { width: 38px; height: 38px; background: var(--admin); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .card-header h3 { font-size: 15px; font-weight: 700; color: var(--white); }
+    .card-header p { font-size: 12px; color: rgba(255,255,255,0.45); margin-top: 2px; }
+    .card-body { padding: 24px; }
+
+    /* Form Fields */
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--gray-600); margin-bottom: 6px; }
+    .field input {
+      width: 100%; height: 42px;
+      border: 1.5px solid var(--gray-200); border-radius: 8px;
+      padding: 0 14px; font-family: 'DM Sans', sans-serif;
+      font-size: 14px; color: var(--gray-800); outline: none;
+      transition: all 0.2s;
+    }
+    .field input:focus { border-color: var(--admin); box-shadow: 0 0 0 3px rgba(124,58,237,0.08); }
+    .field input::placeholder { color: var(--gray-400); }
+
+    .btn-create {
+      width: 100%; height: 44px;
+      background: var(--admin); color: white; border: none;
+      border-radius: 9px; font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-create:hover { background: #6D28D9; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(124,58,237,0.35); }
+
+    /* Toast */
+    .toast {
+      display: none;
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      align-items: center;
+      gap: 8px;
+    }
+    .toast.success { background: #DCFCE7; color: #16A34A; border: 1px solid #BBF7D0; display: flex; }
+    .toast.error   { background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; display: flex; }
+
+    /* Nurses Table */
+    .nurses-count { font-size: 11px; font-weight: 700; background: var(--admin); color: white; padding: 2px 9px; border-radius: 20px; margin-left: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { background: var(--navy); }
+    thead th { padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.65); letter-spacing: 0.8px; text-transform: uppercase; }
+    tbody tr { border-bottom: 1px solid var(--gray-100); transition: background 0.15s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--gray-50); }
+    tbody td { padding: 14px 16px; font-size: 13px; color: var(--gray-700); vertical-align: middle; }
+
+    .nurse-avatar {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--admin), #A855F7);
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 15px; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .nurse-cell { display: flex; align-items: center; gap: 10px; }
+    .nurse-info .name { font-weight: 600; color: var(--gray-800); }
+    .nurse-info .uname { font-size: 11px; color: var(--gray-400); font-family: 'DM Mono', monospace; }
+
+    .status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .status-active   { background: #DCFCE7; color: #16A34A; }
+    .status-inactive { background: var(--gray-100); color: var(--gray-400); }
+
+    .btn-toggle {
+      padding: 5px 14px; border-radius: 7px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      border: none; font-family: 'DM Sans', sans-serif; transition: all 0.2s;
+    }
+    .btn-toggle.deactivate { background: #FEE2E2; color: #DC2626; }
+    .btn-toggle.deactivate:hover { background: #FECACA; }
+    .btn-toggle.activate   { background: #DCFCE7; color: #16A34A; }
+    .btn-toggle.activate:hover { background: #BBF7D0; }
+
+    .empty-state { padding: 48px 24px; text-align: center; color: var(--gray-400); }
+    .empty-state .e-icon { font-size: 40px; margin-bottom: 10px; }
+    .empty-state p { font-size: 14px; }
+
+    .time-badge { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: var(--white); padding: 6px 14px; border-radius: 8px; font-family: 'DM Mono', monospace; font-size: 13px; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <span><span class="dot"></span>&nbsp; PraanAI Admin Panel — Nurse Management</span>
+  <span>🏥 Government General Hospital, Hyderabad &nbsp;|&nbsp; Emergency Department</span>
+</div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚙️</div>
+    <div class="logo-text">
+      <h1>PraanAI Admin</h1>
+      <p>Nurse Management Console</p>
+    </div>
+  </div>
+  <nav>
+    <a href="/dashboard">Live Dashboard</a>
+    <a href="/search">Search</a>
+    <a href="/reports">Reports</a>
+    <a href="/admin" class="active">Admin Panel</a>
+  </nav>
+  <div class="header-right">
+    <div class="time-badge" id="clock">--:--:--</div>
+    <div class="user-badge">
+      <span class="role-pill">Admin</span>
+      <span class="uname">{{ current_user.name }}</span>
+    </div>
+    <a href="/logout" class="btn-logout">🚪 Logout</a>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div style="padding: 0 0 16px;">
+      <div class="sidebar-label">Navigation</div>
+      <a class="sidebar-item" href="/dashboard">📊 Live Dashboard</a>
+      <a class="sidebar-item" href="/search">🔍 Search Patients</a>
+      <a class="sidebar-item" href="/reports">📄 Reports</a>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div style="padding: 0 0 16px;">
+      <div class="sidebar-label">Admin</div>
+      <a class="sidebar-item active" href="/admin">👥 Nurse Management</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="page-header">
+      <div class="page-title">
+        <h2>👥 Nurse Management</h2>
+        <p>Create and manage nurse accounts for the Emergency Department</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+
+      <!-- Create Nurse Form -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon">➕</div>
+          <div>
+            <h3>Create Nurse Account</h3>
+            <p>Add a new nurse to the system</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="field">
+            <label>Full Name</label>
+            <input type="text" id="fn" placeholder="e.g. Nurse Lakshmi"/>
+          </div>
+          <div class="field">
+            <label>Username</label>
+            <input type="text" id="un" placeholder="e.g. nurse_lakshmi"/>
+          </div>
+          <div class="field">
+            <label>Password</label>
+            <input type="password" id="pw" placeholder="Set a secure password"/>
+          </div>
+          <button class="btn-create" onclick="createNurse()">
+            ➕ Create Nurse Account
+          </button>
+          <div class="toast" id="toast"></div>
+        </div>
+      </div>
+
+      <!-- Nurses Table -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon">👩‍⚕️</div>
+          <div>
+            <h3>Registered Nurses</h3>
+            <p>All nurse accounts in the system</p>
+          </div>
+          <span class="nurses-count" id="nurseCount">{{ nurses|length }}</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Nurse</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="nursesTable">
+            {% if nurses %}
+              {% for nurse in nurses %}
+              <tr id="row_{{ nurse.id }}">
+                <td>
+                  <div class="nurse-cell">
+                    <div class="nurse-avatar">{{ nurse.full_name[0] if nurse.full_name else 'N' }}</div>
+                    <div class="nurse-info">
+                      <div class="name">{{ nurse.full_name }}</div>
+                      <div class="uname">@{{ nurse.username }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span class="status-pill {% if nurse.is_active %}status-active{% else %}status-inactive{% endif %}" id="status_{{ nurse.id }}">
+                    {% if nurse.is_active %}✅ Active{% else %}⛔ Inactive{% endif %}
+                  </span>
+                </td>
+                <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--gray-400)">
+                  {{ nurse.created_at[:10] }}
+                </td>
+                <td>
+                  <button class="btn-toggle {% if nurse.is_active %}deactivate{% else %}activate{% endif %}"
+                          id="togbtn_{{ nurse.id }}"
+                          onclick="toggleNurse({{ nurse.id }}, {{ nurse.is_active }})">
+                    {% if nurse.is_active %}Deactivate{% else %}Activate{% endif %}
+                  </button>
+                </td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="4"><div class="empty-state"><div class="e-icon">👩‍⚕️</div><p>No nurses yet — create one above</p></div></td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+  // Clock
+  function updateClock() {
+    document.getElementById('clock').textContent =
+      new Date().toLocaleTimeString('en-IN', {hour12: false});
+  }
+  setInterval(updateClock, 1000); updateClock();
+
+  // Create nurse
+  async function createNurse() {
+    const fn = document.getElementById('fn').value.trim();
+    const un = document.getElementById('un').value.trim();
+    const pw = document.getElementById('pw').value.trim();
+    const toast = document.getElementById('toast');
+
+    if (!fn || !un || !pw) {
+      showToast('error', '⚠️ All fields are required.');
+      return;
+    }
+
+    const res = await fetch('/admin/create-nurse', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({full_name: fn, username: un, password: pw})
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      showToast('success', `✅ ${data.message}`);
+      document.getElementById('fn').value = '';
+      document.getElementById('un').value = '';
+      document.getElementById('pw').value = '';
+      // Refresh table
+      setTimeout(() => location.reload(), 1200);
+    } else {
+      showToast('error', `❌ ${data.error}`);
+    }
+  }
+
+  function showToast(type, msg) {
+    const t = document.getElementById('toast');
+    t.className = `toast ${type}`;
+    t.textContent = msg;
+    setTimeout(() => { t.style.display = 'none'; t.className = 'toast'; }, 4000);
+  }
+
+  // Toggle nurse active status
+  async function toggleNurse(id, currentStatus) {
+    const res = await fetch(`/admin/toggle-nurse/${id}`, {method: 'POST'});
+    const data = await res.json();
+    if (data.success) {
+      const statusEl = document.getElementById(`status_${id}`);
+      const btnEl    = document.getElementById(`togbtn_${id}`);
+      if (data.is_active) {
+        statusEl.className = 'status-pill status-active';
+        statusEl.textContent = '✅ Active';
+        btnEl.className = 'btn-toggle deactivate';
+        btnEl.textContent = 'Deactivate';
+        btnEl.setAttribute('onclick', `toggleNurse(${id}, 1)`);
+      } else {
+        statusEl.className = 'status-pill status-inactive';
+        statusEl.textContent = '⛔ Inactive';
+        btnEl.className = 'btn-toggle activate';
+        btnEl.textContent = 'Activate';
+        btnEl.setAttribute('onclick', `toggleNurse(${id}, 0)`);
+      }
+    }
+  }
+</script>
+</body>
+</html>
